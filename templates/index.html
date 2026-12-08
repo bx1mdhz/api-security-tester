@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API Security Tester</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<main>
+  <h1>🔌 API Security Tester <small>v1</small></h1>
+  <p class="warning"><strong>Defensive use only.</strong> Only test an API you own
+  or have written permission to test. The scanner sends safe, read-only GET
+  requests — it never modifies data, injects payloads, or exploits anything.</p>
+
+  {% if message %}<p class="message">{{ message }}</p>{% endif %}
+
+  <form action="{{ url_for('do_scan') }}" method="post" class="card">
+    <label>Your API base URL</label>
+    <input type="text" name="target" value="{{ target }}" placeholder="http://127.0.0.1:3132  or  https://api.example.com" required>
+    <label>Endpoints to probe (comma-separated, optional)</label>
+    <input type="text" name="endpoints" placeholder="/api/users, /api/data">
+    <label>Bearer token (optional — only used to compare responses)</label>
+    <input type="text" name="token" placeholder="leave empty to test unauthenticated access">
+    <button type="submit">Test API</button>
+  </form>
+
+  <p class="card">Try the demo: run <code>python api_tester.py demo</code> in a
+  second terminal (it starts a fake, intentionally flawed API on port 3132),
+  then test <code>http://127.0.0.1:3132</code> here.</p>
+
+  {% if result %}
+  <section class="card">
+    <h2>Score: {{ result.score }}/100 <span class="sub">— {{ result.target }}</span></h2>
+    <table>
+      <tr><th>Check</th><th>Status</th><th>Evidence</th><th>Fix</th></tr>
+      {% for c in result.checks %}
+      <tr>
+        <td><strong>{{ c.title }}</strong><br><small>{{ c.severity }} · -{{ c.weight }}</small></td>
+        <td>{% if not c.applicable %}n/a{% elif c.passed %}<span class="pass">PASS</span>{% else %}<span class="fail">FAIL</span>{% endif %}</td>
+        <td>{{ c.evidence }}</td>
+        <td>{{ c.fix }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    <p><a href="{{ url_for('report', scan_id=result.id) }}">View report</a> ·
+       <a href="{{ url_for('report', scan_id=result.id, format='md') }}">Download Markdown report</a></p>
+  </section>
+  {% endif %}
+
+  {% if scans %}
+  <section class="card">
+    <h2>Recent tests</h2>
+    <ul>
+      {% for s in scans %}
+      <li><a href="{{ url_for('report', scan_id=s.id) }}">#{{ s.id }} — {{ s.target }} — {{ s.score }}/100</a> <small>{{ s.created_at }}</small></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <footer class="signature"><img src="{{ url_for('static', filename='signature.svg') }}" alt="Signature — KADIM Mohamed"><p>BY: KADIM Mohamed</p></footer>
+</main>
+</body>
+</html>
